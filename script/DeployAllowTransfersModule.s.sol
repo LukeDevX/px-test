@@ -4,8 +4,8 @@ pragma solidity 0.8.17;
 import {Script} from "forge-std/Script.sol";
 import {console} from "forge-std/console.sol";
 
-import {IModularCompliance} from "src/token/compliance/modular/IModularCompliance.sol";
-import {AllowTransfersModule} from "src/token/compliance/modular/modules/AllowTransfersModule.sol";
+import {IModularCompliance} from "src/compliance/modular/IModularCompliance.sol";
+import {AllowTransfersModule} from "src/compliance/modular/modules/AllowTransfersModule.sol";
 
 contract DeployAllowTransfersModule is Script {
     function run() external {

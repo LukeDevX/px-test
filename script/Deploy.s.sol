@@ -3,21 +3,21 @@ pragma solidity 0.8.17;
 
 import {Script} from "forge-std/Script.sol";
 import {console} from "forge-std/console.sol";
-import {TREXImplementationAuthority} from "src/token/proxy/authority/TREXImplementationAuthority.sol";
-import {ITREXImplementationAuthority} from "src/token/proxy/authority/ITREXImplementationAuthority.sol";
-import {IAFactory} from "src/token/proxy/authority/IAFactory.sol";
+import {TREXImplementationAuthority} from "src/proxy/authority/TREXImplementationAuthority.sol";
+import {ITREXImplementationAuthority} from "src/proxy/authority/ITREXImplementationAuthority.sol";
+import {IAFactory} from "src/proxy/authority/IAFactory.sol";
 import {IdFactory} from "@onchain-id/solidity/contracts/factory/IdFactory.sol";
 import {Identity} from "@onchain-id/solidity/contracts/Identity.sol";
 import {ImplementationAuthority as OIDImplementationAuthority} from
     "@onchain-id/solidity/contracts/proxy/ImplementationAuthority.sol";
-import {TREXFactory} from "src/token/factory/TREXFactory.sol";
-import {ITREXFactory} from "src/token/factory/ITREXFactory.sol";
-import {Token} from "src/token/token/Token.sol";
-import {IdentityRegistry} from "src/token/registry/implementation/IdentityRegistry.sol";
-import {IdentityRegistryStorage} from "src/token/registry/implementation/IdentityRegistryStorage.sol";
-import {ClaimTopicsRegistry} from "src/token/registry/implementation/ClaimTopicsRegistry.sol";
-import {TrustedIssuersRegistry} from "src/token/registry/implementation/TrustedIssuersRegistry.sol";
-import {ModularCompliance} from "src/token/compliance/modular/ModularCompliance.sol";
+import {TREXFactory} from "src/factory/TREXFactory.sol";
+import {ITREXFactory} from "src/factory/ITREXFactory.sol";
+import {Token} from "src/token/Token.sol";
+import {IdentityRegistry} from "src/registry/implementation/IdentityRegistry.sol";
+import {IdentityRegistryStorage} from "src/registry/implementation/IdentityRegistryStorage.sol";
+import {ClaimTopicsRegistry} from "src/registry/implementation/ClaimTopicsRegistry.sol";
+import {TrustedIssuersRegistry} from "src/registry/implementation/TrustedIssuersRegistry.sol";
+import {ModularCompliance} from "src/compliance/modular/ModularCompliance.sol";
 
 contract Deploy is Script {
     function run() public {

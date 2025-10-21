@@ -173,7 +173,7 @@ deploy_optimism:
 
 .PHONY: deploy_sepolia
 deploy_sepolia:
-	$(call deploy_scripts,Sepolia,$(SEPOLIA_RPC),$(SCAN_API_KEY))
+	$(call dekeyHasPurposeploy_scripts,Sepolia,$(SEPOLIA_RPC),$(SCAN_API_KEY))
 
 .PHONY: deploy_bsc_testnet
 deploy_bsc_testnet:
@@ -184,9 +184,31 @@ deploy_local:
 	$(call deploy_scripts,localhost,http://localhost:8545)
 	
 
+# make add-claim-signer \
+# IDENTITY=0x197Fe99FFa3F39aB97772DcdbFDa151F0dE352b5 \
+# USER=0x8Aa9a6c60706f4aB54446b21C4aBc6cc449D10A7 \
+# KEY_PURPOSE=3 \
+# KEY_TYPE=1
 
-.PHONY: onboard-and-mint
-onboard-and-mint:
+# make add-claim-signer \
+# IDENTITY= 0x9C246856af7010AEDCdeB3513dA69aBCcde50E7c \
+# USER=0x8Aa9a6c60706f4aB54446b21C4aBc6cc449D10A7 \
+# KEY_PURPOSE=3 \
+# KEY_TYPE=1
+
+.PHONY: add-claim-signer
+add-claim-signer:
+	@echo "➡️  Adding claim signer key..."
+	cast send $(IDENTITY) \
+		"addKey(bytes32,uint256,uint256)" \
+		$$(cast --to-bytes32 $(USER)) $(KEY_PURPOSE) $(KEY_TYPE) \
+		--private-key $(PRIVATE_KEY) \
+		--rpc-url $(SEPOLIA_RPC)
+	@echo "✅ Claim signer added: $(USER)"
+
+
+.PHONY: register-and-mint
+register-and-mint:
 	@set -euo pipefail; \
 	  test -n "$(strip $(RPC))" || { echo "❌ RPC not set"; exit 1; }; \
 	  test -n "$(strip $(USER))" || { echo "❌ USER not set"; exit 1; }; \
@@ -194,7 +216,7 @@ onboard-and-mint:
 	  test -n "$(strip $(IR))" || { echo "❌ IR (IdentityRegistry) not set"; exit 1; }; \
 	  test -n "$(strip $(TOKEN))" || { echo "❌ TOKEN not set"; exit 1; }; \
 	  test -n "$(strip $(CLAIM_ISSUER))" || { echo "❌ CLAIM_ISSUER not set"; exit 1; }; \
-	  ADMIN_PK="$${ADMIN_PK:-$$PRIVATE_KEY5}"; \
+	  ADMIN_PK="$${ADMIN_PK:-717a40260a8fbec9b2b9328982d3ecb128168a7b5fc68c56f0a1d41513851ca0}"; \
 	  CLAIM_SIGNER_PK="$${CLAIM_SIGNER_PK:-$$ADMIN_PK}"; \
 	  TOPIC="$${TOPIC:-1}"; SCHEME="$${SCHEME:-1}"; DATA="$${DATA:-a1}"; URI="$${URI:-ai}"; COUNTRY="$${COUNTRY:-156}"; \
 	  echo "➡️  0) Environment ready: USER=$(USER)"; \
@@ -210,7 +232,7 @@ onboard-and-mint:
 	  if [ "$$PRE_ID" = "0x0000000000000000000000000000000000000000" ]; then \
 	    echo "➡️  1.2) Create new Identity (with user/admin management keys)..."; \
 	    SALT="$${SALT:-$(USER)}"; \
-	    KEYS_JSON="[0x964aadc2cc087f03d97a5de3fdfd51e65ae7846e5d8c62c881def23fa7676dd6]"; \
+	    KEYS_JSON="[$$(cast keccak "$$(cast abi-encode 'f(address)' "$$(cast wallet address --private-key $$ADMIN_PK)")")]"; \
 	    cast send $(IDFACTORY) "createIdentityWithManagementKeys(address,string,bytes32[])(address)" \
 	      $(USER) "$$SALT" "$$KEYS_JSON" --private-key $$ADMIN_PK --rpc-url $(RPC); \
 	    sleep 2; \
@@ -240,7 +262,7 @@ onboard-and-mint:
 		fi; \
 	  \
 	  echo "➡️  4) Mint 1e18 tokens to user..."; \
-	  cast send $(TOKEN) "mint(address,uint256)" $(USER) 1000000000000000000 --private-key $$ADMIN_PK --rpc-url $(RPC); \
+	  cast send $(TOKEN) "mint(address,uint256)" $(USER) 1000000 --private-key $$ADMIN_PK --rpc-url $(RPC); \
 	  \
 	  echo "➡️  5) Verify results..."; \
 	  BAL=$$(cast call $(TOKEN) "balanceOf(address)(uint256)" $(USER) --rpc-url $(RPC)); \
@@ -248,49 +270,17 @@ onboard-and-mint:
 	  echo "    🎉 Completed"
 
 
-# make onboard-and-mint \
+# make register-and-mint \
 # 	RPC=$SEPOLIA_RPC  \
-# 	USER=0xFFe29dC8A96caD8a456d2c8236471a1e9F50332A \
-# 	IDFACTORY=0x3B7e5DFCa49CCDb35400d8d095F75da53d09005e \
+# 	USER=0x27539C0f943a9f04da4e1F6C72CdA39C6af5e20b \
+# 	IDFACTORY=0x3b7e5dfca49ccdb35400d8d095f75da53d09005e \
 # 	IR=0x197Fe99FFa3F39aB97772DcdbFDa151F0dE352b5 \
 # 	TOKEN=0x208c3343CFE1A19E9BbB6cf4E0fF09eB67186F2a \
-# 	CLAIM_ISSUER=0x8e10e1D7f3C8A2691B1206202eff263D5E92AdA7 \
+# 	CLAIM_ISSUER=0x196F3F1626BCF76B04e8824bE8F4cA1218eFC42e \
 # 	DATA='a1' \
 # 	URI='a1' 
 
 
 
 
-# forge script script/Deploy.s.sol \
-#   --rpc-url $SEPOLIA_RPC \
-#   --private-key  $PRIVATE_KEY \
-#   --broadcast \
-#   --verify \
-#   --etherscan-api-key $SCAN_API_KEY
 
-
-# forge script script/DeployTeller.s.sol \
-# --rpc-url $SEPOLIA_RPC \
-# --private-key  $PRIVATE_KEY \
-# --broadcast \
-# --verify \
-# --etherscan-api-key $SCAN_API_KEY
-
-
-
-
-
-# forge script script/DeployClaimIssuer.s.sol \
-# --rpc-url $SEPOLIA_RPC \
-# --private-key  $PRIVATE_KEY \
-# --broadcast \
-# --verify \
-# --etherscan-api-key $SCAN_API_KEY
-
-
-# forge script script/DeployAllowTransfersModule.s.sol \
-# --rpc-url $SEPOLIA_RPC \
-# --private-key  $PRIVATE_KEY \
-# --broadcast \
-# --verify \
-# --etherscan-api-key $SCAN_API_KEY

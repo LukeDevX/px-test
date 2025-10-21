@@ -4,7 +4,7 @@ pragma solidity 0.8.17;
 import {Script} from "forge-std/Script.sol";
 import {console} from "forge-std/console.sol";
 import {ClaimIssuer} from "lib/solidity/contracts/ClaimIssuer.sol";
-import {ITrustedIssuersRegistry} from "src/token/registry/interface/ITrustedIssuersRegistry.sol";
+import {ITrustedIssuersRegistry} from "src/registry/interface/ITrustedIssuersRegistry.sol";
 import {IClaimIssuer as OID_IClaimIssuer} from "@onchain-id/solidity/contracts/interface/IClaimIssuer.sol";
 
 contract DeployClaimIssuer is Script {

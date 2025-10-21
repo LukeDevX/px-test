@@ -5,14 +5,12 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
-import {IToken as KNSToken} from "../src/token/token/IToken.sol";
-
-// import "../src/KNSToken.sol";
+import {IToken} from "../src/token/IToken.sol";
 
 /**
  * @title Teller
  * @author Luke
- * @notice This contract enables a staged investment process using USDC and KNSToken.
+ * @notice This contract enables a staged investment process using USDC and IToken.
  *         Investors can participate in subscription, locking, and redemption phases.
  * @dev Manages investment logic with role-based access control for multisig and signer.
  */
@@ -55,7 +53,7 @@ contract Teller is AccessControl, Ownable {
     mapping(address => bool) public hasInvested;
 
     /// @notice Minimum first-time investment amount in USDC (6 decimals)
-    uint256 public minInvest = 1 * 1e6;
+    uint256 public minInvest = 10_000 * 1e6;
 
     /// @notice Fixed address that receives withdrawals
     address public immutable withdrawalAddress;
@@ -65,10 +63,10 @@ contract Teller is AccessControl, Ownable {
     /// @notice Emitted when NAV is updated via setNav
     event NAVUpdated(uint256 oldNav, uint256 newNav);
 
-    /// @notice Emitted when a user invests USDC and receives KNSToken
+    /// @notice Emitted when a user invests USDC and receives IToken
     event Invest(address indexed sender, address token, uint256 usdcAmount, uint256 tokenAmount);
 
-    /// @notice Emitted when a user redeems KNSToken for USDC (with NAV gain)
+    /// @notice Emitted when a user redeems IToken for USDC (with NAV gain)
     event Redeem(address indexed sender, address token, uint256 tokenAmount, uint256 usdcAmount);
 
     /// @notice Emitted when the contract stage changes
@@ -77,7 +75,7 @@ contract Teller is AccessControl, Ownable {
     /// @notice Emitted when USDC is withdrawn from contract
     event WithdrawUSDC(address to, uint256 amount);
 
-    /// @notice Emitted when KNSToken is withdrawn from contract
+    /// @notice Emitted when IToken is withdrawn from contract
     event WithdrawKNS(address to, address token, uint256 amount);
 
     /// @notice Emitted when signer performs emergency NAV update
@@ -129,8 +127,8 @@ contract Teller is AccessControl, Ownable {
     /**
      * @notice Initializes the Teller contract with key roles and token addresses.
      * @param initialOwner The initial contract owner
-     * @param _knsAddress1 Address of KNSToken1 contract
-     * @param _knsAddress2 Address of KNSToken2 contract
+     * @param _knsAddress1 Address of IToken1 contract
+     * @param _knsAddress2 Address of IToken2 contract
      * @param _usdcAddress Address of USDC token contract
      * @param _signer Address with permission to manage whitelist and emergency NAV
      * @param _multisig Address allowed to perform stage transitions and fund withdrawal
@@ -328,11 +326,11 @@ contract Teller is AccessControl, Ownable {
 
     // ----------------------- User Functions -----------------------
     /**
-     * @notice Allows whitelisted users to invest USDC and receive KNSTokens
-     * @param token The address of the KNSToken to mint
+     * @notice Allows whitelisted users to invest USDC and receive ITokens
+     * @param token The address of the IToken to mint
      * @param usdcAmount The amount of USDC the user wants to invest
      * @dev Only callable during stage 1. Requires token to be in allowedTokens.
-     *      Transfers USDC from user to contract and mints equivalent KNSTokens to user.
+     *      Transfers USDC from user to contract and mints equivalent ITokens to user.
      *      usdcAmount must be an integer number of USDC (i.e., multiple of 1e6).
      *      First investment must be >= minInvest; later investments have no min limit.
      */
@@ -347,34 +345,34 @@ contract Teller is AccessControl, Ownable {
         totalRaised += usdcAmount;
         uint256 tokenAmount = Math.mulDiv(usdcAmount, 1e6, nav);
 
-        if (KNSToken(token).balanceOf(address(this)) < tokenAmount) revert InsufficientBalance();
+        if (IToken(token).balanceOf(address(this)) < tokenAmount) revert InsufficientBalance();
 
-        KNSToken(token).transfer(msg.sender, tokenAmount);
+        IToken(token).transfer(msg.sender, tokenAmount);
 
         emit Invest(msg.sender, token, usdcAmount, tokenAmount);
     }
 
     /**
-     * @notice Allows the signer to invest on behalf of a user (directly transfers KNSTokens to the user)
+     * @notice Allows the signer to invest on behalf of a user (directly transfers ITokens to the user)
      * @dev Only callable by an address with the SIGNER_ROLE.
-     *      Transfers the specified amount of KNSTokens from the contract to the user
+     *      Transfers the specified amount of ITokens from the contract to the user
      *      and updates the total raised amount in USDC equivalent based on the current NAV.
      * @param user The address of the user receiving the investment
-     * @param token The address of the KNSToken contract
-     * @param tokenAmount The amount of KNSTokens to transfer to the user
+     * @param token The address of the IToken contract
+     * @param tokenAmount The amount of ITokens to transfer to the user
      */
     function signerInvestToUser(address user, address token, uint256 tokenAmount) external onlySigner {
         if (user == address(0)) revert ZeroAddress();
         if (!allowedTokens[token]) revert TokenNotAllowed();
         if (!tellerWhitelist[user]) revert NotInWhitelist();
         if (stage != 1) revert InvalidStage();
-        if (KNSToken(token).balanceOf(address(this)) < tokenAmount) revert InsufficientBalance();
+        if (IToken(token).balanceOf(address(this)) < tokenAmount) revert InsufficientBalance();
 
         // Calculate equivalent USDC amount based on NAV
         uint256 usdcAmount = Math.mulDiv(tokenAmount, nav, 1e6);
 
-        // Transfer KNSTokens from contract to user
-        KNSToken(token).transfer(user, tokenAmount);
+        // Transfer ITokens from contract to user
+        IToken(token).transfer(user, tokenAmount);
 
         totalRaised += usdcAmount;
         hasInvested[user] = true;
@@ -383,11 +381,11 @@ contract Teller is AccessControl, Ownable {
     }
 
     /**
-     * @notice Allows whitelisted users to redeem KNSToken for USDC (plus NAV)
-     * @param token The address of the KNSToken to burn
-     * @param tokenAmount The amount of KNSToken the user wants to burn
+     * @notice Allows whitelisted users to redeem IToken for USDC (plus NAV)
+     * @param token The address of the IToken to burn
+     * @param tokenAmount The amount of IToken the user wants to burn
      * @dev Only callable during stage 3. Requires token to be in allowedTokens.
-     *      Burns user's KNSToken and sends corresponding USDC (including NAV gain).
+     *      Burns user's IToken and sends corresponding USDC (including NAV gain).
      */
     function redeem(address token, uint256 tokenAmount) external onlyTellerWhitelisted {
         if (tokenAmount == 0) revert InvalidAmount();
@@ -395,7 +393,7 @@ contract Teller is AccessControl, Ownable {
         if (!allowedTokens[token]) revert TokenNotAllowed();
         if (IERC20(token).balanceOf(msg.sender) < tokenAmount) revert InsufficientBalance();
 
-        // KNSToken(token).burnFrom(msg.sender, tokenAmount);
+        // IToken(token).burnFrom(msg.sender, tokenAmount);
 
         uint256 usdcAmount = Math.mulDiv(tokenAmount, nav, 1e6);
 
@@ -405,12 +403,12 @@ contract Teller is AccessControl, Ownable {
     }
 
     /**
-     * @notice Allows the signer to redeem KNSTokens on behalf of a user (burns user's tokens directly)
+     * @notice Allows the signer to redeem ITokens on behalf of a user (burns user's tokens directly)
      * @dev Only callable by an address with the SIGNER_ROLE.
-     *      Burns the specified amount of KNSTokens from the user's balance
+     *      Burns the specified amount of ITokens from the user's balance
      * @param user The address of the user whose tokens will be redeemed
-     * @param token The address of the KNSToken contract
-     * @param tokenAmount The amount of KNSTokens to burn
+     * @param token The address of the IToken contract
+     * @param tokenAmount The amount of ITokens to burn
      */
     function signerRedeemToUser(address user, address token, uint256 tokenAmount) external onlySigner {
         if (user == address(0)) revert ZeroAddress();
@@ -420,8 +418,8 @@ contract Teller is AccessControl, Ownable {
         if (tokenAmount == 0) revert InvalidAmount();
         if (IERC20(token).balanceOf(user) < tokenAmount) revert InsufficientBalance();
 
-        // Burn user's KNSTokens
-        // KNSToken(token).burnFrom(user, tokenAmount);
+        // Burn user's ITokens
+        // IToken(token).burnFrom(user, tokenAmount);
 
         emit Redeem(user, token, tokenAmount, 0);
     }
@@ -440,13 +438,13 @@ contract Teller is AccessControl, Ownable {
     }
 
     /**
-     * @notice Withdraws KNSToken to the fixed withdrawal address
-     * @param amount Amount of KNSToken to withdraw
+     * @notice Withdraws IToken to the fixed withdrawal address
+     * @param amount Amount of IToken to withdraw
      */
     function withdrawKNS(address token, uint256 amount) external onlyMultisig {
-        if (amount > KNSToken(token).balanceOf(address(this))) revert InsufficientBalance();
+        if (amount > IToken(token).balanceOf(address(this))) revert InsufficientBalance();
 
-        KNSToken(token).transfer(withdrawalAddress, amount);
+        IToken(token).transfer(withdrawalAddress, amount);
         emit WithdrawKNS(withdrawalAddress, token, amount);
     }
 

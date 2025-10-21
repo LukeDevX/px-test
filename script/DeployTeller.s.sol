@@ -3,8 +3,8 @@ pragma solidity 0.8.17;
 
 import {console} from "forge-std/console.sol";
 import {Script} from "forge-std/Script.sol";
-import {IToken as KNSC} from "../src/token/token/IToken.sol";
-import {IToken as KNSF} from "../src/token/token/IToken.sol";
+import {IToken as KNSC} from "../src/token/IToken.sol";
+import {IToken as KNSF} from "../src/token/IToken.sol";
 import "../src/Teller.sol";
 import "../src/ERC20Mock.sol";
 
@@ -50,13 +50,12 @@ contract DeployTeller is Script {
         dev = msg.sender;
         withdrawalAddress = msg.sender;
 
-        // 1.部署token
+        // 1.token
         // kns_token1 = new KNSC(msg.sender);
         // kns_token2 = new KNSF(msg.sender);
 
-        // Arbitrum usdc address: 0xaf88d065e77c8cC2239327C5EDb3A432268e5831
         // mock usdc address: 0x9A41AA109BE8c88B9Ad24C03828a4B1209d530BC
-        usdc = ERC20Mock(0xaf88d065e77c8cC2239327C5EDb3A432268e5831);
+        usdc = ERC20Mock(0x9A41AA109BE8c88B9Ad24C03828a4B1209d530BC);
 
         teller = new Teller(
             owner,
